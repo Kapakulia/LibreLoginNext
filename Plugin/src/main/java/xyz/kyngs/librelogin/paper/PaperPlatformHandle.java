@@ -8,6 +8,7 @@ package xyz.kyngs.librelogin.paper;
 
 import com.google.common.base.MoreObjects;
 import java.io.File;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.UUID;
@@ -186,6 +187,11 @@ public class PaperPlatformHandle implements PlatformHandle<Player, World> {
     @Override
     public String getUsernameForPlayer(Player player) {
         return player.getName();
+    }
+
+    @Override
+    public Collection<Player> getOnlinePlayers() {
+        return new ArrayList<>(Bukkit.getOnlinePlayers());
     }
 
     @Override

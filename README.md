@@ -214,6 +214,7 @@ All permissions live under `librelogin.*`. **No permission is granted by default
 |---|---|---|---|
 | `about` | — | — | Version, author and repository information. |
 | `health` | — | `librelogin.admin.health` | Real-time platform diagnostics. |
+| `online` | — | `librelogin.admin.online` | Premium, Cracked, Bedrock and Pending players online here, or across the network when Redis is connected. |
 | `dump` | — | `librelogin.admin.dump` | Generate a diagnostic JSON dump. |
 | `reload` | `[config\|configuration\|messages]` | `librelogin.admin.reload` | Hot-reload `config.conf` and/or `messages.conf`. |
 | `email test` | `<email>` | `librelogin.admin.email.test` | Send an SMTP test e-mail. |

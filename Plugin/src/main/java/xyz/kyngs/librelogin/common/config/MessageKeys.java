@@ -791,6 +791,117 @@ public class MessageKeys {
                     "Health command user cache statistics line.",
                     ConfigurateHelper::getString);
 
+    public static final ConfigurationKey<String> ONLINE_HEADER =
+            new ConfigurationKey<>(
+                    "online.header",
+                    "<dark_gray>━━━━━━━━━━━━━━━━━━━━</dark_gray>",
+                    "Line above /librelogin online.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_SUMMARY =
+            new ConfigurationKey<>(
+                    "online.summary",
+                    "<gray>Online</gray> <white><bold>%total%</bold></white>"
+                            + " <dark_gray>(%scope%)</dark_gray>",
+                    "Total connected players. %total% is the count, %scope% is online.scope-proxy"
+                            + " or online.scope-network.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_SCOPE_PROXY =
+            new ConfigurationKey<>(
+                    "online.scope-proxy",
+                    "this proxy",
+                    "Scope text when Redis is off, or the other proxies could not be read."
+                            + " /librelogin online then counts only this proxy.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_SCOPE_NETWORK =
+            new ConfigurationKey<>(
+                    "online.scope-network",
+                    "the network",
+                    "Scope text when Redis is connected and every proxy's presence was read.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_PREMIUM =
+            new ConfigurationKey<>(
+                    "online.premium",
+                    "<green>Premium</green> <white>%count%</white> <gray>%percent%%</gray>",
+                    "Premium autologin players (a stored Mojang UUID). %count% and %percent%."
+                            + " Hover lists their names.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_CRACKED =
+            new ConfigurationKey<>(
+                    "online.cracked",
+                    "<gold>Cracked</gold> <white>%count%</white> <gray>%percent%%</gray>",
+                    "Authorized offline-mode players. Not Floodgate, and not still logging in.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_BEDROCK =
+            new ConfigurationKey<>(
+                    "online.bedrock",
+                    "<aqua>Bedrock</aqua> <white>%count%</white> <gray>%percent%%</gray>",
+                    "Floodgate players. They are not also counted as Cracked or Premium. Geyser"
+                            + " without Floodgate is a Java UUID and is not included here.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_PENDING =
+            new ConfigurationKey<>(
+                    "online.pending",
+                    "<yellow>Pending</yellow> <white>%count%</white> <gray>%percent%%</gray>",
+                    "Connected Java players who have not finished login, registration, the"
+                            + " Premium/Cracked prompt, or a 2FA code.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_FOOTER =
+            new ConfigurationKey<>(
+                    "online.footer",
+                    "<dark_gray>━━━━━━━━━━━━━━━━━━━━</dark_gray>",
+                    "Line below /librelogin online.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_HOVER_PREMIUM =
+            new ConfigurationKey<>(
+                    "online.hover.premium",
+                    "<green>Premium</green>",
+                    "Hover title for the Premium line. Empty disables that hover.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_HOVER_CRACKED =
+            new ConfigurationKey<>(
+                    "online.hover.cracked",
+                    "<gold>Cracked</gold>",
+                    "Hover title for the Cracked line. Empty disables that hover.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_HOVER_BEDROCK =
+            new ConfigurationKey<>(
+                    "online.hover.bedrock",
+                    "<aqua>Bedrock</aqua>",
+                    "Hover title for the Bedrock line. Empty disables that hover.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_HOVER_PENDING =
+            new ConfigurationKey<>(
+                    "online.hover.pending",
+                    "<yellow>Pending</yellow>",
+                    "Hover title for the Pending line. Empty disables that hover.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_HOVER_NONE =
+            new ConfigurationKey<>(
+                    "online.hover.none",
+                    "<gray>None</gray>",
+                    "Hover body when that category has nobody online.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ONLINE_HOVER_MORE =
+            new ConfigurationKey<>(
+                    "online.hover.more",
+                    "<gray>and %more% more</gray>",
+                    "Hover line when more than 30 names would be listed. %more% is the remainder.",
+                    ConfigurateHelper::getString);
+
     public static final ConfigurationKey<String> HEALTH_FOOTER =
             new ConfigurationKey<>(
                     "health.footer",
