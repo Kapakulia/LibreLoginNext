@@ -50,6 +50,12 @@ public class LibreLoginMySQLDatabaseProvider extends LibreLoginSQLDatabaseProvid
     }
 
     @Override
+    protected String upsertAccountChoiceSql() {
+        return "INSERT INTO librepremium_account_choice(uuid, choice) VALUES (?, ?)"
+                + " ON DUPLICATE KEY UPDATE choice=VALUES(choice)";
+    }
+
+    @Override
     protected String addUnique(String column) {
         return "CREATE UNIQUE INDEX %s_index ON librepremium_data(%s)".formatted(column, column);
     }

@@ -6,6 +6,7 @@
 
 package xyz.kyngs.librelogin.common.config;
 
+import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.ACCOUNT_TYPE_IGNORE_AFTER_SECONDS;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.ALLOWED_COMMANDS_WHILE_UNAUTHORIZED;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.AUTO_PURGE_INACTIVE_DAYS;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.DEFAULT_CRYPTO_PROVIDER;
@@ -116,6 +117,7 @@ public final class ConfigurationValidator {
         atLeastLong(helper, IP_ATTEMPTS_EXPIRE_MILLIS, 1, problems);
         atLeast(helper, AUTO_PURGE_INACTIVE_DAYS, 0, problems);
         atLeast(helper, TOTP_DELAY, 0, problems);
+        atLeast(helper, ACCOUNT_TYPE_IGNORE_AFTER_SECONDS, 1, problems);
         between(helper, MAIL_PORT, 1, 65535, problems);
         between(helper, REDIS_PORT, 1, 65535, problems);
         atLeast(helper, REDIS_DATABASE, 0, problems);

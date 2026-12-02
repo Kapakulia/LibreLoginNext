@@ -6,6 +6,7 @@
 
 package xyz.kyngs.librelogin.common;
 
+import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.ACCOUNT_TYPE_PROMPT_ENABLED;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.AUTO_PURGE_INACTIVE_DAYS;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.CHECK_FOR_UPDATES;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.DATABASE_TYPE;
@@ -444,6 +445,18 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
         return authDialogs;
     }
 
+    /**
+     * Login, registration, change-password and unregister dialogs. Separate from {@link
+     * #getAuthDialogs()} so the account-type dialog can be available while {@code dialogs.enabled}
+     * is still false.
+     *
+     * @return the dialogs, or {@code null} when login dialogs are disabled or unavailable
+     */
+    public AuthDialogs<P> getLoginDialogs() {
+        if (authDialogs == null || configuration == null) return null;
+        return configuration.get(DIALOGS_ENABLED) ? authDialogs : null;
+    }
+
     @Override
     public ServerHandler<P, S> getServerHandler() {
         return serverHandler;
@@ -624,7 +637,13 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
         commandProvider = new CommandProvider<>(this);
 
         try {
-            authDialogs = configuration.get(DIALOGS_ENABLED) ? provideAuthDialogs() : null;
+            // The account-type dialog uses the same PacketEvents listener. Login dialogs stay
+            // behind dialogs.enabled (see getLoginDialogs).
+            authDialogs =
+                    configuration.get(DIALOGS_ENABLED)
+                                    || configuration.get(ACCOUNT_TYPE_PROMPT_ENABLED)
+                            ? provideAuthDialogs()
+                            : null;
             if (authDialogs != null) authDialogs.register();
         } catch (LinkageError e) {
             // Optional like the QR map: an incompatible PacketEvents must not block logins.

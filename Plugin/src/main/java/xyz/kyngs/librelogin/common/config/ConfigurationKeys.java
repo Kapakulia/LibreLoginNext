@@ -10,6 +10,7 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 import java.util.List;
 import java.util.Locale;
+import xyz.kyngs.librelogin.common.authorization.AccountTypeIgnoreMode;
 import xyz.kyngs.librelogin.common.authorization.ProfileConflictResolutionStrategy;
 import xyz.kyngs.librelogin.common.config.key.ConfigurationKey;
 
@@ -24,9 +25,10 @@ public final class ConfigurationKeys {
     public static final ConfigurationKey<List<String>> ALLOWED_COMMANDS_WHILE_UNAUTHORIZED =
             new ConfigurationKey<>(
                     "allowed-commands-while-unauthorized",
-                    List.of("login", "register", "l", "reg", "email", "2fa"),
+                    List.of("login", "register", "l", "reg", "email", "2fa", "accounttype"),
                     """
                     List of command roots allowed for unauthorized players awaiting authentication.
+                    /accounttype (the Premium/Cracked prompt buttons) is always allowed as well, even when it is removed from this list.
                     """,
                     ConfigurateHelper::getStringList);
 
@@ -447,6 +449,56 @@ public final class ConfigurationKeys {
                     1000,
                     """
                     Delay in milliseconds before projecting the in-game QR code map to the player's inventory.
+                    """,
+                    ConfigurateHelper::getInt);
+
+    public static final ConfigurationKey<?> ACCOUNT_TYPE_PROMPT =
+            ConfigurationKey.getComment(
+                    "account-type-prompt",
+                    """
+                    Asks a player who has never registered whether they are Premium (a paid Minecraft account) or Cracked, before the register prompt.
+                    Premium runs the same checks as /premium confirm: the name must exist on Mojang, autologin is enabled, and the player is kicked to reconnect in online mode.
+                    Cracked continues with /register. The choice is remembered, including when the player leaves before registering.
+                    On Minecraft 1.21.6+ the question is a dialog (PacketEvents required; on Velocity it is sent by the proxy, not the limbo server). Older clients get a clickable chat line.
+                    """);
+
+    public static final ConfigurationKey<Boolean> ACCOUNT_TYPE_PROMPT_ENABLED =
+            new ConfigurationKey<>(
+                    "account-type-prompt.enabled",
+                    true,
+                    """
+                    Ask new players who have no password and no premium autologin. Registered accounts and accounts that already chose are not asked.
+                    """,
+                    ConfigurateHelper::getBoolean);
+
+    public static final ConfigurationKey<String> ACCOUNT_TYPE_ON_IGNORE =
+            new ConfigurationKey<>(
+                    "account-type-prompt.on-ignore",
+                    "REMIND",
+                    """
+                    What to do when the player does not choose.
+                    REMIND  - keep showing the prompt until they choose or the login time limit disconnects them.
+                    CRACKED - after ignore-after-seconds, continue with the cracked registration flow.
+                    """,
+                    (helper, key) -> {
+                        var value = helper.getString(key);
+                        if (value == null) return null;
+                        try {
+                            return AccountTypeIgnoreMode.valueOf(
+                                            value.trim().toUpperCase(Locale.ROOT))
+                                    .name();
+                        } catch (IllegalArgumentException e) {
+                            throw new IllegalArgumentException("must be REMIND or CRACKED");
+                        }
+                    });
+
+    public static final ConfigurationKey<Integer> ACCOUNT_TYPE_IGNORE_AFTER_SECONDS =
+            new ConfigurationKey<>(
+                    "account-type-prompt.ignore-after-seconds",
+                    30,
+                    """
+                    Seconds to wait before treating an unanswered prompt as Cracked. Used only when on-ignore is CRACKED.
+                    The login time limit (seconds-to-authorize) still applies and can disconnect the player first.
                     """,
                     ConfigurateHelper::getInt);
 

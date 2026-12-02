@@ -38,6 +38,7 @@ import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.vehicle.VehicleEnterEvent;
 import xyz.kyngs.librelogin.api.authorization.AuthorizationProvider;
 import xyz.kyngs.librelogin.api.server.ServerHandler;
+import xyz.kyngs.librelogin.common.authorization.UnauthorizedCommands;
 import xyz.kyngs.librelogin.common.config.HoconPluginConfiguration;
 
 /**
@@ -109,6 +110,12 @@ public class Blockers implements Listener {
         var command = raw.split(" ")[0].toLowerCase(Locale.ROOT);
         var strippedCommand =
                 command.contains(":") ? command.substring(command.indexOf(':') + 1) : command;
+        // The Premium/Cracked buttons run this even on configs generated before the command
+        // existed.
+        if (UnauthorizedCommands.alwaysAllowed(command)
+                || UnauthorizedCommands.alwaysAllowed(strippedCommand)) {
+            return;
+        }
 
         for (String allowed : configuration.get(ALLOWED_COMMANDS_WHILE_UNAUTHORIZED)) {
             var lowerAllowed = allowed.toLowerCase(Locale.ROOT);

@@ -59,7 +59,7 @@ public class ChangePasswordCommand<P> extends Command<P> {
         if (oldPass == null || newPass == null) {
             var player = getPlayer(sender);
             checkAuthorized(player);
-            var dialogs = plugin.getAuthDialogs();
+            var dialogs = plugin.getLoginDialogs();
             if (dialogs != null && dialogs.showChangePassword(player)) {
                 return CompletableFuture.completedFuture(null);
             }
