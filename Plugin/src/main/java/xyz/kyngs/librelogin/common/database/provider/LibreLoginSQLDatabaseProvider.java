@@ -542,6 +542,55 @@ public abstract class LibreLoginSQLDatabaseProvider
         });
         evictAllKeysFor(user.getUuid());
         broadcastInvalidate(user.getUuid());
+        clearAccountChoice(user.getUuid());
+    }
+
+    @Override
+    public boolean hasCrackedAccountChoice(UUID uuid) {
+        if (uuid == null) return false;
+        plugin.reportMainThread();
+        return connector.runQuery(connection -> {
+            try (var ps =
+                    connection.prepareStatement(
+                            "SELECT 1 FROM librepremium_account_choice WHERE uuid=? AND"
+                                    + " choice=?")) {
+                ps.setString(1, uuid.toString());
+                ps.setString(2, CRACKED_CHOICE);
+                try (var rs = ps.executeQuery()) {
+                    return rs.next();
+                }
+            }
+        });
+    }
+
+    @Override
+    public void setCrackedAccountChoice(UUID uuid) {
+        if (uuid == null) return;
+        plugin.reportMainThread();
+        connector.runQuery(connection -> {
+            try (var ps = connection.prepareStatement(upsertAccountChoiceSql())) {
+                ps.setString(1, uuid.toString());
+                ps.setString(2, CRACKED_CHOICE);
+                ps.executeUpdate();
+            }
+            return null;
+        });
+    }
+
+    @Override
+    public void clearAccountChoice(UUID uuid) {
+        if (uuid == null) return;
+        plugin.reportMainThread();
+        connector.runQuery(connection -> {
+            try (var ps =
+                    connection.prepareStatement(
+                            "DELETE FROM librepremium_account_choice WHERE uuid=?")) {
+                ps.setString(1, uuid.toString());
+                ps.executeUpdate();
+            }
+            return null;
+        });
+        forgetAccountType(uuid);
     }
 
     private void broadcastInvalidate(UUID uuid) {
@@ -636,7 +685,9 @@ public abstract class LibreLoginSQLDatabaseProvider
                             for (int i = 0; i < uuids.size(); i++) {
                                 ps.setString(i + 1, uuids.get(i));
                             }
-                            return ps.executeUpdate();
+                            var removed = ps.executeUpdate();
+                            deleteAccountChoices(connection, uuids);
+                            return removed;
                         }
                     });
             total += deleted;
@@ -671,6 +722,12 @@ public abstract class LibreLoginSQLDatabaseProvider
                     ps.setString(1, user.getUuid().toString());
                     ps.executeUpdate();
                 }
+                try (var ps =
+                        connection.prepareStatement(
+                                "DELETE FROM librepremium_account_choice WHERE uuid=?")) {
+                    ps.setString(1, user.getUuid().toString());
+                    ps.executeUpdate();
+                }
                 connection.commit();
                 return null;
             } catch (SQLException e) {
@@ -689,6 +746,7 @@ public abstract class LibreLoginSQLDatabaseProvider
         });
         evictAllKeysFor(user.getUuid());
         broadcastInvalidate(user.getUuid());
+        forgetAccountType(user.getUuid());
     }
 
     @Override
@@ -813,7 +871,54 @@ public abstract class LibreLoginSQLDatabaseProvider
                     // Index already exists or unsupported by this engine version
                 }
             }
+
+            try (var ps =
+                    connection.prepareStatement(
+                            "CREATE TABLE IF NOT EXISTS librepremium_account_choice("
+                                    + "uuid VARCHAR(255) NOT NULL PRIMARY KEY,"
+                                    + "choice VARCHAR(16) NOT NULL)")) {
+                ps.executeUpdate();
+            }
         });
+    }
+
+    private static final String CRACKED_CHOICE = "CRACKED";
+
+    /**
+     * Inserts or replaces the cracked choice. PostgreSQL and SQLite share {@code ON CONFLICT};
+     * MySQL overrides this.
+     *
+     * @return the SQL statement with two parameters (uuid, choice)
+     */
+    protected String upsertAccountChoiceSql() {
+        return "INSERT INTO librepremium_account_choice(uuid, choice) VALUES (?, ?)"
+                + " ON CONFLICT(uuid) DO UPDATE SET choice=excluded.choice";
+    }
+
+    private void deleteAccountChoices(Connection connection, List<String> uuids)
+            throws SQLException {
+        if (uuids.isEmpty()) return;
+        var marks = String.join(",", java.util.Collections.nCopies(uuids.size(), "?"));
+        try (var ps =
+                connection.prepareStatement(
+                        "DELETE FROM librepremium_account_choice WHERE uuid IN (" + marks + ")")) {
+            for (int i = 0; i < uuids.size(); i++) {
+                ps.setString(i + 1, uuids.get(i));
+            }
+            ps.executeUpdate();
+        }
+        for (var id : uuids) {
+            try {
+                forgetAccountType(UUID.fromString(id));
+            } catch (IllegalArgumentException ignored) {
+                // A corrupt uuid string cannot be a cached key.
+            }
+        }
+    }
+
+    private void forgetAccountType(UUID uuid) {
+        var authorization = plugin.getAuthorizationProvider();
+        if (authorization != null) authorization.getAccountTypePrompt().invalidate(uuid);
     }
 
     /**

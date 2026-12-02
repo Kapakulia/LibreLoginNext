@@ -73,6 +73,18 @@ Players on **Minecraft 1.21.6+** get a login or registration window instead of h
 - Off by default: enable with `dialogs.enabled = true` in `config.conf`; all texts are in the `dialog` section of `messages.conf`.
 - The password is visible while it is typed in the window, as it is in chat.
 
+### Premium or Cracked on first join
+
+A player with no registration and no premium autologin is asked which they are before `/register`. The choice is remembered, so leaving before registering does not show the question again. Registered accounts, premium autologin, and Floodgate players are not asked.
+
+- **Minecraft 1.21.6+** gets a native dialog with Premium and Cracked buttons. LibreLogin sends it on the proxy connection (Velocity) or from the server (Paper). It does not come from the limbo backend. Client version comes from PacketEvents (`ClientVersion` 1.21.6 or newer). On Paper the server must be 1.21.6+ as well, because the server encodes the packet. Velocity only needs the client to be new enough. PacketEvents is required for the dialog; without it, Velocity uses the chat buttons.
+- **Older clients** get a chat line with clickable `[Premium]` and `[Cracked]` buttons and hover text. Those clicks run `/accounttype`, which is allowed while the player is not logged in.
+- **Premium** uses the same checks as `/premium confirm`: the name must match a paid Mojang account, autologin is turned on, and the player is kicked to reconnect in online mode. There is no password yet, so the button is the confirmation.
+- **Cracked** continues with the normal register prompt.
+- If the player never chooses, `account-type-prompt.on-ignore` is `REMIND` (keep asking) or `CRACKED` (continue as cracked after `ignore-after-seconds`).
+
+Enabled by default with `account-type-prompt.enabled = true`. Texts are `prompt.account-type.*`, `dialog.account-type.*`, `title.account-type` and `action-bar.account-type` in `messages.conf`.
+
 ### 📱 In-game 2FA map projection
 On **Paper** and on **Velocity with [PacketEvents](https://modrinth.com/plugin/packetevents)**, players hold a generated Minecraft map that displays their 2FA QR code directly in-game — no need to switch windows or open a browser. On Velocity without PacketEvents (and for 1.7–1.12 clients) the secret key is shown in chat for manual entry.
 
@@ -162,6 +174,9 @@ session-timeout = 43200               # 12-hour session (0 = disabled)
 | `default-crypto-provider` | `Argon-2ID` | `Argon-2ID`, `BCrypt-2A`, `SCrypt` or `PBKDF2` for new passwords. |
 | `auto-register` | `false` | Register premium players automatically without a password. |
 | `session-timeout` | `43200` | Session length in seconds (`0` = always ask for the password). |
+| `account-type-prompt.enabled` | `true` | Ask unregistered players whether they are Premium or Cracked. |
+| `account-type-prompt.on-ignore` | `REMIND` | `REMIND` keeps asking; `CRACKED` continues as cracked after the delay below. |
+| `account-type-prompt.ignore-after-seconds` | `30` | Delay before the `CRACKED` default. The login time limit can disconnect the player first. |
 | `seconds-to-authorize` | `60` | Time a player has to log in before being kicked. |
 | `max-login-attempts` | `3` | Wrong passwords allowed before kick. |
 | `login-security.max-ip-login-attempts` | `10` | Failed attempts per IP across all accounts (`-1` = disabled). |

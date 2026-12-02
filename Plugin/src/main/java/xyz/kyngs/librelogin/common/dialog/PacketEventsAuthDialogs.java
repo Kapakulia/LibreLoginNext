@@ -80,7 +80,9 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
                 "dialog.change-password.",
                 "librelogin.command.changepassword",
                 true),
-        UNREGISTER("unregister", "dialog.unregister.", "librelogin.command.unregister", true);
+        UNREGISTER("unregister", "dialog.unregister.", "librelogin.command.unregister", true),
+        // Two buttons, no text fields. Shown before registration when the player has not chosen.
+        ACCOUNT_TYPE("account-type", "dialog.account-type.", "librelogin.command.register", false);
 
         private final String key;
         private final String messages;
@@ -97,6 +99,10 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
         }
     }
 
+    private static final ResourceLocation ACCOUNT_PREMIUM =
+            new ResourceLocation(NAMESPACE, "account-premium");
+    private static final ResourceLocation ACCOUNT_CRACKED =
+            new ResourceLocation(NAMESPACE, "account-cracked");
     private static final ResourceLocation EXIT = new ResourceLocation(NAMESPACE, "exit");
     private static final ResourceLocation CANCEL = new ResourceLocation(NAMESPACE, "cancel");
     private static final ResourceLocation FORGOT = new ResourceLocation(NAMESPACE, "forgot");
@@ -169,6 +175,37 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
     }
 
     @Override
+    public boolean showAccountType(P player, @Nullable TextComponent error) {
+        var user = playingUser(player);
+        if (user == null) return false;
+        var version = user.getClientVersion();
+
+        var body = new ArrayList<DialogBody>();
+        if (error != null) body.add(text(version, error));
+        body.add(text(version, message("dialog.account-type.text")));
+
+        var buttons = new ArrayList<ActionButton>();
+        buttons.add(button(version, "dialog.account-type.premium", ACCOUNT_PREMIUM));
+        buttons.add(button(version, "dialog.account-type.cracked", ACCOUNT_CRACKED));
+        var exit = button(version, "dialog.exit-button", EXIT);
+
+        var common =
+                new CommonDialogData(
+                        convert(version, message("dialog.account-type.title")),
+                        null,
+                        false,
+                        false,
+                        DialogAction.WAIT_FOR_RESPONSE,
+                        body,
+                        new ArrayList<>());
+
+        open.put(plugin.getPlatformHandle().getUUIDForPlayer(player), Step.ACCOUNT_TYPE);
+        user.sendPacket(
+                new WrapperPlayServerShowDialog(new MultiActionDialog(common, buttons, exit, 1)));
+        return true;
+    }
+
+    @Override
     public boolean showChangePassword(P player) {
         return show(player, Step.CHANGE_PASSWORD, null);
     }
@@ -184,6 +221,7 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
     }
 
     private boolean show(P player, Step step, @Nullable TextComponent notice) {
+        if (step == Step.ACCOUNT_TYPE) return showAccountType(player, notice);
         var user = playingUser(player);
         if (user == null) return false;
 
@@ -233,6 +271,9 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
                                 version,
                                 DialogPayload.PASSWORD_REPEAT,
                                 "dialog.reset.password-repeat"));
+            }
+            case ACCOUNT_TYPE -> {
+                // No fields. showAccountType sends this step.
             }
             case CHANGE_PASSWORD -> {
                 inputs.add(
@@ -332,6 +373,15 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
             clear(player);
             return;
         }
+        if (step == Step.ACCOUNT_TYPE) {
+            boolean premium = key.equals("account-premium");
+            boolean cracked = key.equals("account-cracked");
+            if (!premium && !cracked) return;
+            if (plugin.getCommandProvider().getLimiter().tryAndLimit(uuid)) return;
+            var chosenPremium = premium;
+            GeneralUtil.runAsync(() -> handleAccountType(player, uuid, chosenPremium));
+            return;
+        }
         // Only the open dialog's own actions; answers beyond the rate limit get no reply.
         boolean valid =
                 key.equals(step.key)
@@ -341,6 +391,31 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
         if (plugin.getCommandProvider().getLimiter().tryAndLimit(uuid)) return;
         var payload = DialogPayload.read(packet.getPayload());
         GeneralUtil.runAsync(() -> handle(player, uuid, step, key, payload));
+    }
+
+    private void handleAccountType(P player, UUID uuid, boolean premium) {
+        if (open.get(uuid) != Step.ACCOUNT_TYPE) return;
+        var audience = plugin.getPlatformHandle().getAudienceForPlayer(player);
+        if (!permissionCheck.test(player, "librelogin.command.register")) {
+            var error = message("error.no-permission");
+            if (audience != null) audience.sendMessage(error);
+            showAccountType(player, error);
+            return;
+        }
+        var prompt = plugin.getAuthorizationProvider().getAccountTypePrompt();
+        try {
+            if (premium) prompt.choosePremium(player, audience);
+            else prompt.chooseCracked(player, audience, false);
+        } catch (InvalidCommandArgument e) {
+            // choosePremium re-opens the dialog for a name Mojang rejected. The chat line is
+            // the same message the /accounttype command shows.
+            if (audience != null) audience.sendMessage(e.getErrorMessage());
+        } catch (RuntimeException e) {
+            plugin.getLogger().error("Account type choice failed", e);
+            var error = message("error.unknown");
+            if (audience != null) audience.sendMessage(error);
+            if (open.get(uuid) == Step.ACCOUNT_TYPE) showAccountType(player, error);
+        }
     }
 
     private void handle(P player, UUID uuid, Step step, String key, DialogPayload payload) {
@@ -408,6 +483,7 @@ public class PacketEventsAuthDialogs<P, S> implements AuthDialogs<P>, PacketList
                             case UNREGISTER ->
                                     provider.getUnregisterCommand()
                                             .onUnregister(audience, password);
+                            case ACCOUNT_TYPE -> CompletableFuture.completedFuture(null);
                         };
             }
         } catch (InvalidCommandArgument e) {

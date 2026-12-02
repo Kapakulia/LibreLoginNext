@@ -38,6 +38,16 @@ public interface AuthDialogs<P> {
     boolean show(P player, boolean login, @Nullable TextComponent error);
 
     /**
+     * Shows the new-player Premium / Cracked dialog. Does nothing when the client cannot show
+     * dialogs (older than 1.21.6, or a Paper server that cannot encode them).
+     *
+     * @param player the player
+     * @param error an error to show above the text, or {@code null}
+     * @return true if the dialog was sent
+     */
+    boolean showAccountType(P player, @Nullable TextComponent error);
+
+    /**
      * Shows the change password dialog (opened by /changepassword without arguments).
      *
      * @param player the player

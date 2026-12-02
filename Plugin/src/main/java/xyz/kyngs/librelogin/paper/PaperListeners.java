@@ -241,6 +241,11 @@ public class PaperListeners extends AuthenticListeners<PaperLibreLogin, Player, 
             var user = plugin.getDatabaseProvider().getByName(event.getName());
             if (user == null) {
                 user = checkAndValidateByName(event.getName(), null, true, event.getAddress());
+            } else {
+                // Existing rows do not pass through checkAndValidateByName, which is where the
+                // choice is prefetched on Velocity.
+                var authorization = plugin.getAuthorizationProvider();
+                if (authorization != null) authorization.getAccountTypePrompt().prefetch(user);
             }
 
             if (user != null) {

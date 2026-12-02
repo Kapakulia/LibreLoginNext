@@ -16,6 +16,7 @@ import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import xyz.kyngs.librelogin.api.authorization.AuthorizationProvider;
 import xyz.kyngs.librelogin.api.configuration.Messages;
+import xyz.kyngs.librelogin.common.authorization.UnauthorizedCommands;
 import xyz.kyngs.librelogin.common.config.ConfigurationKeys;
 import xyz.kyngs.librelogin.common.config.HoconPluginConfiguration;
 
@@ -101,6 +102,12 @@ public class Blockers {
         var command = raw.split(" ")[0].toLowerCase(Locale.ROOT);
         var strippedCommand =
                 command.contains(":") ? command.substring(command.indexOf(':') + 1) : command;
+        // The Premium/Cracked buttons run this even on configs generated before the command
+        // existed.
+        if (UnauthorizedCommands.alwaysAllowed(command)
+                || UnauthorizedCommands.alwaysAllowed(strippedCommand)) {
+            return true;
+        }
 
         for (String allowed :
                 configuration.get(ConfigurationKeys.ALLOWED_COMMANDS_WHILE_UNAUTHORIZED)) {

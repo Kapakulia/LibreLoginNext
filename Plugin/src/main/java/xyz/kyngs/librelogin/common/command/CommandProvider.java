@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit;
 import xyz.kyngs.librelogin.api.database.User;
 import xyz.kyngs.librelogin.common.AuthenticHandler;
 import xyz.kyngs.librelogin.common.AuthenticLibreLogin;
+import xyz.kyngs.librelogin.common.command.commands.authorization.AccountTypeCommand;
 import xyz.kyngs.librelogin.common.command.commands.authorization.ChangePasswordCommand;
 import xyz.kyngs.librelogin.common.command.commands.authorization.LoginCommand;
 import xyz.kyngs.librelogin.common.command.commands.authorization.RegisterCommand;
@@ -239,6 +240,7 @@ public class CommandProvider<P, S> extends AuthenticHandler<P, S> {
         manager.registerCommand(changePasswordCommand);
         manager.registerCommand(new PremiumCommand<>(plugin));
         manager.registerCommand(new CrackedCommand<>(plugin));
+        manager.registerCommand(new AccountTypeCommand<>(plugin));
         manager.registerCommand(new LibreLoginCommand<>(plugin));
 
         if (plugin.getTOTPProvider() != null) {

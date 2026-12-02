@@ -6,6 +6,7 @@
 
 package xyz.kyngs.librelogin.common.database;
 
+import java.util.UUID;
 import xyz.kyngs.librelogin.api.database.ReadWriteDatabaseProvider;
 import xyz.kyngs.librelogin.api.database.User;
 import xyz.kyngs.librelogin.api.database.connector.DatabaseConnector;
@@ -63,6 +64,31 @@ public abstract class AuthenticDatabaseProvider<C extends DatabaseConnector<?, ?
      * method to create required tables and execute migrations.
      */
     public void validateSchema() {}
+
+    /**
+     * Whether this account already chose cracked at the new-player prompt. Premium choices are
+     * stored on the user as a premium UUID instead.
+     *
+     * @param uuid the account UUID
+     * @return true if the player chose cracked
+     */
+    public boolean hasCrackedAccountChoice(UUID uuid) {
+        return false;
+    }
+
+    /**
+     * Remembers that the player chose cracked, including across reconnects before they register.
+     *
+     * @param uuid the account UUID
+     */
+    public void setCrackedAccountChoice(UUID uuid) {}
+
+    /**
+     * Forgets a stored account-type choice. Called when the account row itself is removed.
+     *
+     * @param uuid the account UUID
+     */
+    public void clearAccountChoice(UUID uuid) {}
 
     /**
      * Purges accounts inactive for longer than the specified number of days.

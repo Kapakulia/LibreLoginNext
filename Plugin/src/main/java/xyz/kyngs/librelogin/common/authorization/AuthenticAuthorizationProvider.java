@@ -55,6 +55,7 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
     private final Object stateLock = new Object();
     private final Cache<UUID, EmailVerifyData> emailConfirmCache;
     private final Cache<UUID, String> passwordResetCache;
+    private final AccountTypePrompt<P, S> accountTypePrompt;
 
     /**
      * Constructs a new authorization provider and initializes recurring tasks for action bar and
@@ -64,6 +65,7 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
      */
     public AuthenticAuthorizationProvider(AuthenticLibreLogin<P, S> plugin) {
         super(plugin);
+        accountTypePrompt = new AccountTypePrompt<>(this, plugin);
         unAuthorized = new ConcurrentHashMap<>();
         authorized = ConcurrentHashMap.newKeySet();
         authorizing = ConcurrentHashMap.newKeySet();
@@ -107,6 +109,15 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
      */
     public Cache<UUID, String> getPasswordResetCache() {
         return passwordResetCache;
+    }
+
+    /**
+     * The new-player Premium / Cracked prompt.
+     *
+     * @return the prompt
+     */
+    public AccountTypePrompt<P, S> getAccountTypePrompt() {
+        return accountTypePrompt;
     }
 
     /**
@@ -157,6 +168,7 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
         stopTracking(uuid);
         awaiting2FA.remove(uuid);
         authorized.remove(uuid);
+        accountTypePrompt.onDisconnect(uuid);
         var dialogs = plugin.getAuthDialogs();
         if (dialogs != null) dialogs.forget(uuid);
         // Retain emailConfirmCache and passwordResetCache across disconnects until their natural
@@ -202,6 +214,7 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
                 // tracking, during the write: never hand this authorization to that session.
                 if (plugin.getPlayerForUUID(uuid) != player) return;
                 stopTracking(uuid);
+                accountTypePrompt.onDisconnect(uuid);
                 authorized.add(uuid);
                 awaiting2FA.remove(uuid);
                 plugin.cancelTasksForPlayer(uuid);
@@ -295,8 +308,30 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
                     player);
             return;
         }
-        var dialogs = plugin.getAuthDialogs();
+        if (accountTypePrompt.shouldAsk(user)) {
+            accountTypePrompt.begin(player, user, audience);
+            return;
+        }
+        showLoginOrRegister(user, player, audience);
+    }
+
+    /**
+     * Shows the normal login or registration prompt. Also used after the player chooses Cracked.
+     *
+     * @param user the database user
+     * @param player the player
+     * @param audience the player's audience
+     */
+    void showLoginOrRegister(User user, P player, Audience audience) {
+        var dialogs = plugin.getLoginDialogs();
         boolean dialogShown = dialogs != null && dialogs.show(player, user.isRegistered(), null);
+        if (!dialogShown) {
+            // An account-type dialog may still be open when login dialogs are disabled.
+            var any = plugin.getAuthDialogs();
+            if (any != null && any.isOpen(platformHandle.getUUIDForPlayer(player))) {
+                any.clear(player);
+            }
+        }
         // The first chat line is always sent: the server cannot tell whether the client really
         // displayed the dialog. The title would only sit behind the dialog.
         sendInfoMessage(user.isRegistered(), audience, !dialogShown);
@@ -317,6 +352,14 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
     private void broadcastActionbars() {
         if (!plugin.getConfiguration().get(ConfigurationKeys.USE_ACTION_BAR)) return;
         unAuthorized.forEach((uuid, registered) -> {
+            if (accountTypePrompt.isAwaiting(uuid)) {
+                if (dialogOpen(uuid) || !accountTypePrompt.enabled()) return;
+                var player = plugin.getPlayerForUUID(uuid);
+                if (player == null) return;
+                var audience = platformHandle.getAudienceForPlayer(player);
+                accountTypePrompt.sendActionBar(audience);
+                return;
+            }
             if (dialogOpen(uuid)) return;
             var player = plugin.getPlayerForUUID(uuid);
             if (player == null) return;
@@ -392,11 +435,23 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
     /** Notifies all unauthorized players with periodic reminder messages and titles. */
     public void notifyUnauthorized() {
         unAuthorized.forEach((uuid, registered) -> {
-            if (dialogOpen(uuid)) return;
             var player = plugin.getPlayerForUUID(uuid);
             if (player == null) return;
             var audience = platformHandle.getAudienceForPlayer(player);
             if (audience == null) return;
+            if (accountTypePrompt.isAwaiting(uuid)) {
+                if (!accountTypePrompt.enabled()) {
+                    var user = plugin.getDatabaseProvider().getByUUID(uuid);
+                    if (user != null) {
+                        accountTypePrompt.continueWithoutPrompt(player, user, audience);
+                    }
+                    return;
+                }
+                if (dialogOpen(uuid) || !accountTypePrompt.reminds()) return;
+                accountTypePrompt.remind(player, audience);
+                return;
+            }
+            if (dialogOpen(uuid)) return;
             sendInfoMessage(registered, audience, true);
         });
     }

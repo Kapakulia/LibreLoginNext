@@ -62,7 +62,7 @@ public class UnregisterCommand<P> extends Command<P> {
                 throw new InvalidCommandArgument(getMessage("error.command-disabled"));
             }
             checkAuthorized(player);
-            var dialogs = plugin.getAuthDialogs();
+            var dialogs = plugin.getLoginDialogs();
             if (dialogs != null && dialogs.showUnregister(player)) {
                 return CompletableFuture.completedFuture(null);
             }

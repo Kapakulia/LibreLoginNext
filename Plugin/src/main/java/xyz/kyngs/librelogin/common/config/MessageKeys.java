@@ -243,6 +243,20 @@ public class MessageKeys {
                             + " enabled.",
                     ConfigurateHelper::getString);
 
+    public static final ConfigurationKey<String> ERROR_ACCOUNT_TYPE_DISABLED =
+            new ConfigurationKey<>(
+                    "error.account-type-disabled",
+                    "Choosing Premium or Cracked is not available right now.",
+                    "Running /accounttype while account-type-prompt.enabled is false.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ERROR_ACCOUNT_TYPE_ALREADY_CHOSEN =
+            new ConfigurationKey<>(
+                    "error.account-type-already-chosen",
+                    "You already chose how to play. Register with /register.",
+                    "Choosing Premium or Cracked again after the choice was saved.",
+                    ConfigurateHelper::getString);
+
     public static final ConfigurationKey<String> ERROR_PASSWORD_WRONG =
             new ConfigurationKey<>(
                     "error.password-wrong",
@@ -798,6 +812,59 @@ public class MessageKeys {
                     "Periodic chat reminders for unauthenticated players.",
                     ConfigurateHelper::getString);
 
+    public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE =
+            new ConfigurationKey<>(
+                    "prompt.account-type",
+                    "<yellow>Are you a Premium player (paid Minecraft account) or a Cracked"
+                            + " player?</yellow>",
+                    "First line of the Premium/Cracked question, shown to players who have not"
+                            + " registered yet. The buttons below it are added by the plugin.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE_PREMIUM =
+            new ConfigurationKey<>(
+                    "prompt.account-type.premium",
+                    "<green><bold>[Premium]</bold></green>",
+                    "Clickable Premium button in the chat question.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE_PREMIUM_HOVER =
+            new ConfigurationKey<>(
+                    "prompt.account-type.premium-hover",
+                    "<gray>I own this username on a paid Minecraft account</gray>",
+                    "Hover text of the Premium chat button.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE_CRACKED =
+            new ConfigurationKey<>(
+                    "prompt.account-type.cracked",
+                    "<gold><bold>[Cracked]</bold></gold>",
+                    "Clickable Cracked button in the chat question.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE_CRACKED_HOVER =
+            new ConfigurationKey<>(
+                    "prompt.account-type.cracked-hover",
+                    "<gray>I play without a paid account and will register a password</gray>",
+                    "Hover text of the Cracked chat button.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE_REMINDER =
+            new ConfigurationKey<>(
+                    "prompt.account-type.reminder",
+                    "<yellow>Please choose Premium or Cracked to continue.</yellow>",
+                    "Repeated chat question while on-ignore is REMIND. The same buttons are"
+                            + " appended.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE_DEFAULTED =
+            new ConfigurationKey<>(
+                    "prompt.account-type.defaulted",
+                    "<yellow>No choice received. Continuing as a cracked player.</yellow>",
+                    "Shown when on-ignore is CRACKED and the wait elapsed, just before the"
+                            + " register prompt.",
+                    ConfigurateHelper::getString);
+
     public static final ConfigurationKey<String> PROMPT_CONFIRM =
             new ConfigurationKey<>(
                     "prompt.confirm",
@@ -806,6 +873,14 @@ public class MessageKeys {
                         + " Use <gold>/cracked</gold> to revert. Run <gold>/premium confirm</gold>"
                         + " within 5 minutes to confirm.</yellow>",
                     "Confirmation prompt for /premium.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> TITLE_ACCOUNT_TYPE =
+            new ConfigurationKey<>(
+                    "title.account-type",
+                    "&6&lPremium or Cracked?",
+                    "On-screen title while the Premium/Cracked question is unanswered. Hidden when"
+                            + " the dialog is open.",
                     ConfigurateHelper::getString);
 
     public static final ConfigurationKey<String> TITLE_REGISTER =
@@ -822,6 +897,13 @@ public class MessageKeys {
                     "On-screen title for login.",
                     ConfigurateHelper::getString);
 
+    public static final ConfigurationKey<String> SUB_TITLE_ACCOUNT_TYPE =
+            new ConfigurationKey<>(
+                    "subtitle.account-type",
+                    "&eClick Premium or Cracked",
+                    "On-screen subtitle while the Premium/Cracked question is unanswered.",
+                    ConfigurateHelper::getString);
+
     public static final ConfigurationKey<String> SUB_TITLE_REGISTER =
             new ConfigurationKey<>(
                     "subtitle.register",
@@ -834,6 +916,13 @@ public class MessageKeys {
                     "subtitle.login",
                     "&e/login &b<password>",
                     "On-screen subtitle for login.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> ACTION_BAR_ACCOUNT_TYPE =
+            new ConfigurationKey<>(
+                    "action-bar.account-type",
+                    "&eChoose &aPremium &eor &6Cracked",
+                    "Action bar reminder while the Premium/Cracked question is unanswered.",
                     ConfigurateHelper::getString);
 
     public static final ConfigurationKey<String> ACTION_BAR_REGISTER =
@@ -1050,7 +1139,7 @@ public class MessageKeys {
             ConfigurationKey.getComment(
                     "dialog",
                     """
-                    Login and registration dialogs, shown when dialogs.enabled is true in config.conf. Errors reuse the error.* and totp.* messages.
+                    Login and registration dialogs, shown when dialogs.enabled is true in config.conf. dialog.account-type.* is the new-player Premium/Cracked window, shown when account-type-prompt.enabled is true. Errors reuse the error.* and totp.* messages.
                     """);
 
     public static final ConfigurationKey<String> DIALOG_LOGIN_TITLE =
@@ -1288,6 +1377,35 @@ public class MessageKeys {
                     "Button that leaves the server from a login or registration dialog.",
                     ConfigurateHelper::getString);
 
+    public static final ConfigurationKey<String> DIALOG_ACCOUNT_TYPE_TITLE =
+            new ConfigurationKey<>(
+                    "dialog.account-type.title",
+                    "<gold>How do you play?",
+                    "Title of the Premium/Cracked dialog (Minecraft 1.21.6+).",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> DIALOG_ACCOUNT_TYPE_TEXT =
+            new ConfigurationKey<>(
+                    "dialog.account-type.text",
+                    "Premium uses your paid Minecraft account and logs you in automatically."
+                            + " Cracked players register a password.",
+                    "Body text of the Premium/Cracked dialog.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> DIALOG_ACCOUNT_TYPE_PREMIUM =
+            new ConfigurationKey<>(
+                    "dialog.account-type.premium",
+                    "<green>Premium",
+                    "Premium button of the account-type dialog.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> DIALOG_ACCOUNT_TYPE_CRACKED =
+            new ConfigurationKey<>(
+                    "dialog.account-type.cracked",
+                    "<gold>Cracked",
+                    "Cracked button of the account-type dialog.",
+                    ConfigurateHelper::getString);
+
     public static final ConfigurationKey<String> DIALOG_EXIT_KICK =
             new ConfigurationKey<>(
                     "dialog.exit-kick",
@@ -1414,6 +1532,20 @@ public class MessageKeys {
                     "syntax.premium",
                     "<password>",
                     "Command syntax parameter hint for /premium.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> SYNTAX_ACCOUNT_TYPE_PREMIUM =
+            new ConfigurationKey<>(
+                    "syntax.account-type-premium",
+                    "",
+                    "Command syntax parameter hint for /accounttype premium.",
+                    ConfigurateHelper::getString);
+
+    public static final ConfigurationKey<String> SYNTAX_ACCOUNT_TYPE_CRACKED =
+            new ConfigurationKey<>(
+                    "syntax.account-type-cracked",
+                    "",
+                    "Command syntax parameter hint for /accounttype cracked.",
                     ConfigurateHelper::getString);
 
     public static final ConfigurationKey<String> SYNTAX_PREMIUM_CONFIRM =

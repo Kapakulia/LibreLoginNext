@@ -514,7 +514,19 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
             return null;
         }
 
+        prefetchAccountType(user);
         return user;
+    }
+
+    /**
+     * Reads a stored Premium/Cracked choice before the player reaches the server thread.
+     *
+     * @param user the user resolved during pre-login
+     */
+    private void prefetchAccountType(User user) {
+        var authorization = plugin.getAuthorizationProvider();
+        if (authorization == null || user == null) return;
+        authorization.getAccountTypePrompt().prefetch(user);
     }
 
     /**
