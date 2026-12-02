@@ -30,6 +30,7 @@ import xyz.kyngs.librelogin.common.config.ConfigurationKeys;
 import xyz.kyngs.librelogin.common.database.AuthenticDatabaseProvider;
 import xyz.kyngs.librelogin.common.database.AuthenticUser;
 import xyz.kyngs.librelogin.common.event.events.AuthenticAuthenticatedEvent;
+import xyz.kyngs.librelogin.common.online.OnlineKind;
 
 /**
  * Common event listener base class managing player connection lifecycles, pre-login validation,
@@ -127,11 +128,16 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
     protected void onPostLogin(P player, User user) {
         var ip = platformHandle.getIP(player);
         var uuid = platformHandle.getUUIDForPlayer(player);
-        if (plugin.fromFloodgate(uuid)) return;
+        // Floodgate players are authorized by the UUID itself. They are still tracked so the
+        // online census and the other proxies can see them, and they are never also Cracked.
+        plugin.registerLocalPlayer(uuid);
+        if (plugin.fromFloodgate(uuid)) {
+            plugin.publishOnlineKind(uuid, OnlineKind.BEDROCK);
+            return;
+        }
 
         // The cross-proxy kick of other sessions for this UUID is published only once this
         // connection is authorized (see AuthenticAuthorizationProvider), never before.
-        plugin.registerLocalPlayer(uuid);
 
         if (user == null) {
             user = plugin.getDatabaseProvider().getByUUID(uuid);
@@ -146,6 +152,7 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
 
         if (user.autoLoginEnabled()) {
             plugin.getAuthorizationProvider().markAuthorized(uuid);
+            plugin.publishOnlineKind(uuid, OnlineKind.PREMIUM);
             if (!plugin.getMessages().isEmpty("info.premium-logged-in")) {
                 plugin.delay(
                         () ->
@@ -166,6 +173,7 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
                                     AuthenticatedEvent.AuthenticationReason.PREMIUM));
         } else if (hasValidSession(user, ip, sessionTime)) {
             plugin.getAuthorizationProvider().markAuthorized(uuid);
+            plugin.publishOnlineKind(uuid, OnlineKind.CRACKED);
             if (!plugin.getMessages().isEmpty("info.session-logged-in")) {
                 plugin.delay(
                         () ->
@@ -186,6 +194,7 @@ public class AuthenticListeners<Plugin extends AuthenticLibreLogin<P, S>, P, S> 
                                     AuthenticatedEvent.AuthenticationReason.SESSION));
         } else {
             plugin.getAuthorizationProvider().startTracking(user, player);
+            plugin.publishOnlineKind(uuid, OnlineKind.PENDING);
         }
 
         user.setLastSeen(Timestamp.valueOf(LocalDateTime.now()));

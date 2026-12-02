@@ -45,6 +45,7 @@ import java.sql.Timestamp;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -122,6 +123,7 @@ import xyz.kyngs.librelogin.common.migrate.FastLoginSQLMigrateReadProvider;
 import xyz.kyngs.librelogin.common.migrate.LibreLoginSQLMigrateReadProvider;
 import xyz.kyngs.librelogin.common.migrate.LoginToSQLMigrateReadProvider;
 import xyz.kyngs.librelogin.common.migrate.NavAuthSQLMigrateReadProvider;
+import xyz.kyngs.librelogin.common.online.OnlineKind;
 import xyz.kyngs.librelogin.common.premium.AuthenticPremiumProvider;
 import xyz.kyngs.librelogin.common.redis.RedisService;
 import xyz.kyngs.librelogin.common.server.AuthenticServerHandler;
@@ -1434,8 +1436,78 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
         if (redisService != null
                 && redisService.isConnected()
                 && redisService.getPresenceProvider() != null) {
-            redisService.getPresenceProvider().heartbeat(localOnlinePlayers);
+            var profiles = new HashMap<UUID, String>();
+            for (UUID uuid : localOnlinePlayers) {
+                profiles.put(uuid, onlineProfile(uuid));
+            }
+            redisService.getPresenceProvider().heartbeat(localOnlinePlayers, profiles);
         }
+    }
+
+    /**
+     * Category of a player connected to this proxy.
+     *
+     * <p>Floodgate UUIDs are Bedrock. A stored premium UUID is Premium. Any other Java player who
+     * has not finished authentication is Pending; after login or a resumed session they are
+     * Cracked.
+     *
+     * @param uuid the player
+     * @return the category
+     */
+    public OnlineKind classifyOnline(UUID uuid) {
+        if (fromFloodgate(uuid)) return OnlineKind.BEDROCK;
+        boolean premium = false;
+        try {
+            var user = databaseProvider == null ? null : databaseProvider.getByUUID(uuid);
+            premium = user != null && user.autoLoginEnabled();
+        } catch (RuntimeException e) {
+            logger.warn("Could not classify player " + uuid + ": " + e.getMessage());
+        }
+        var player = getPlayerForUUID(uuid);
+        boolean authorized =
+                player != null
+                        && authorizationProvider != null
+                        && authorizationProvider.isAuthorized(player);
+        return OnlineKind.classify(false, premium, authorized);
+    }
+
+    /**
+     * Category for a remote player whose proxy has not published one yet. Pending is the safe
+     * bucket: a logged-in cracked player is corrected on that proxy's next heartbeat.
+     *
+     * @param uuid the player
+     * @return Bedrock, Premium, or Pending
+     */
+    public OnlineKind classifyRemoteFallback(UUID uuid) {
+        if (fromFloodgate(uuid)) return OnlineKind.BEDROCK;
+        try {
+            var user = databaseProvider == null ? null : databaseProvider.getByUUID(uuid);
+            if (user != null && user.autoLoginEnabled()) return OnlineKind.PREMIUM;
+        } catch (RuntimeException e) {
+            logger.warn("Could not classify remote player " + uuid + ": " + e.getMessage());
+        }
+        return OnlineKind.PENDING;
+    }
+
+    /**
+     * Publishes this player's category to the other proxies. No-op when Redis is not connected.
+     *
+     * @param uuid the player
+     * @param kind the category
+     */
+    public void publishOnlineKind(UUID uuid, OnlineKind kind) {
+        if (uuid == null || kind == null) return;
+        var redis = redisService;
+        if (redis == null || !redis.isConnected() || redis.getPresenceProvider() == null) return;
+        var player = getPlayerForUUID(uuid);
+        var name = player == null ? null : platformHandle.getUsernameForPlayer(player);
+        redis.getPresenceProvider().setProfile(uuid, OnlineKind.profile(kind, name));
+    }
+
+    private String onlineProfile(UUID uuid) {
+        var player = getPlayerForUUID(uuid);
+        var name = player == null ? null : platformHandle.getUsernameForPlayer(player);
+        return OnlineKind.profile(classifyOnline(uuid), name);
     }
 
     /**

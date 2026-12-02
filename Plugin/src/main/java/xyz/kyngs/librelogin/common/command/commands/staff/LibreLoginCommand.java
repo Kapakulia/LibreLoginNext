@@ -38,6 +38,7 @@ import xyz.kyngs.librelogin.common.database.AuthenticUser;
 import xyz.kyngs.librelogin.common.event.events.AuthenticPasswordChangeEvent;
 import xyz.kyngs.librelogin.common.event.events.AuthenticPremiumLoginSwitchEvent;
 import xyz.kyngs.librelogin.common.listener.AuthenticListeners;
+import xyz.kyngs.librelogin.common.online.OnlinePlayersReport;
 import xyz.kyngs.librelogin.common.server.AuthenticServerHandler;
 import xyz.kyngs.librelogin.common.util.GeneralUtil;
 import xyz.kyngs.librelogin.lib.adventure.audience.Audience;
@@ -145,6 +146,23 @@ public class LibreLoginCommand<P> extends StaffCommand<P> {
                     getMessage("health.caches", "%users%", String.valueOf(cachedUsers)));
             audience.sendMessage(getMessage("health.footer"));
         });
+    }
+
+    /**
+     * Counts players online on this proxy, or across the network when Redis is connected.
+     *
+     * <p>Premium is autologin, Cracked is an authorized offline-mode player, Bedrock is a Floodgate
+     * UUID (not also counted as Cracked), and Pending has not finished login, registration, the
+     * account-type prompt, or a 2FA code. Geyser without Floodgate is seen as a Java UUID and is
+     * counted as Cracked or Pending. Hovering a line lists names.
+     *
+     * @param audience the player or console receiving the report
+     * @return a completion stage representing execution
+     */
+    @Subcommand("online")
+    @CommandPermission("librelogin.admin.online")
+    public CompletionStage<Void> onOnline(Audience audience) {
+        return runAsync(() -> new OnlinePlayersReport<>(plugin).send(audience));
     }
 
     /**

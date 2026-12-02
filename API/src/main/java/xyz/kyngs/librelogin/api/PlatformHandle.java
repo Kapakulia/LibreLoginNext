@@ -143,6 +143,13 @@ public interface PlatformHandle<P, S> {
     String getUsernameForPlayer(P player);
 
     /**
+     * Retrieves every player connected to this proxy or server right now.
+     *
+     * @return the connected players; never null
+     */
+    Collection<P> getOnlinePlayers();
+
+    /**
      * Retrieves the platform implementation identifier (e.g. "velocity", "paper").
      *
      * @return the platform identifier

@@ -25,6 +25,7 @@ import xyz.kyngs.librelogin.common.AuthenticHandler;
 import xyz.kyngs.librelogin.common.AuthenticLibreLogin;
 import xyz.kyngs.librelogin.common.config.ConfigurationKeys;
 import xyz.kyngs.librelogin.common.event.events.AuthenticAuthenticatedEvent;
+import xyz.kyngs.librelogin.common.online.OnlineKind;
 import xyz.kyngs.librelogin.common.redis.RedisPubSubHandler;
 import xyz.kyngs.librelogin.lib.adventure.audience.Audience;
 import xyz.kyngs.librelogin.lib.adventure.text.Component;
@@ -220,6 +221,8 @@ public class AuthenticAuthorizationProvider<P, S> extends AuthenticHandler<P, S>
                 plugin.cancelTasksForPlayer(uuid);
             }
             kickOtherProxySessions(uuid);
+            plugin.publishOnlineKind(
+                    uuid, user.autoLoginEnabled() ? OnlineKind.PREMIUM : OnlineKind.CRACKED);
 
             var audience = platformHandle.getAudienceForPlayer(player);
 
