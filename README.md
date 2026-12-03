@@ -83,7 +83,7 @@ A player with no registration and no premium autologin is asked which they are b
 - **Cracked** continues with the normal register prompt.
 - If the player never chooses, `account-type-prompt.on-ignore` is `REMIND` (keep asking) or `CRACKED` (continue as cracked after `ignore-after-seconds`).
 
-Enabled by default with `account-type-prompt.enabled = true`. Texts are `prompt.account-type.*`, `dialog.account-type.*`, `title.account-type` and `action-bar.account-type` in `messages.conf`.
+Enabled by default with `account-type-prompt.enabled = true`. Texts are `prompt.account-type.text` (the chat line) plus the `prompt.account-type.*` buttons, `dialog.account-type.*`, `title.account-type` and `action-bar.account-type` in `messages.conf`.
 
 ### 📱 In-game 2FA map projection
 On **Paper** and on **Velocity with [PacketEvents](https://modrinth.com/plugin/packetevents)**, players hold a generated Minecraft map that displays their 2FA QR code directly in-game — no need to switch windows or open a browser. On Velocity without PacketEvents (and for 1.7–1.12 clients) the secret key is shown in chat for manual entry.

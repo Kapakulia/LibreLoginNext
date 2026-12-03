@@ -101,7 +101,13 @@ public class ConfigurateConfiguration {
         loader = builder.build();
 
         try {
-            helper = new ConfigurateHelper(loader.load().mergeFrom(ref));
+            var loaded = loader.load();
+            // HOCON cannot store a value and children on one key. A file written while a key was
+            // both (prompt.account-type plus prompt.account-type.premium) keeps the object and
+            // drops the value; a file that still has the old scalar is moved aside here so the
+            // new children can be merged.
+            detachScalarParents(loaded, ref, "");
+            helper = new ConfigurateHelper(loaded.mergeFrom(ref));
         } catch (ConfigurateException e) {
             throw new CorruptedConfigurationException(e);
         }
@@ -175,5 +181,42 @@ public class ConfigurateConfiguration {
             return;
         }
         loader.save(helper.configuration());
+    }
+
+    /**
+     * HOCON cannot store a value and children on the same key. When a new version turns a string
+     * option into a section, the old string is moved to the section's {@code text} child if that
+     * child exists, so the new children can be merged.
+     */
+    private void detachScalarParents(
+            CommentedConfigurationNode loaded, CommentedConfigurationNode defaults, String path) {
+        if (defaults == null || !defaults.isMap()) return;
+        if (loaded != null && !loaded.virtual() && !loaded.isMap() && loaded.raw() != null) {
+            var preserved = loaded.raw();
+            loaded.raw(null);
+            var kept = false;
+            var textDefault = defaults.node("text");
+            if (!textDefault.virtual()
+                    && !textDefault.isMap()
+                    && preserved instanceof String text
+                    && loaded.node("text").virtual()) {
+                loaded.node("text").raw(text);
+                kept = true;
+            }
+            logger.warn(
+                    name
+                            + ": '"
+                            + path
+                            + "' was a single value and is now a section"
+                            + (kept
+                                    ? ". The previous text was kept as '" + path + ".text'."
+                                    : "."));
+        }
+        for (var entry : defaults.childrenMap().entrySet()) {
+            if (!entry.getValue().isMap()) continue;
+            var childPath =
+                    path.isEmpty() ? String.valueOf(entry.getKey()) : path + "." + entry.getKey();
+            detachScalarParents(loaded.node(entry.getKey()), entry.getValue(), childPath);
+        }
     }
 }

@@ -925,11 +925,13 @@ public class MessageKeys {
 
     public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE =
             new ConfigurationKey<>(
-                    "prompt.account-type",
+                    "prompt.account-type.text",
                     "<yellow>Are you a Premium player (paid Minecraft account) or a Cracked"
                             + " player?</yellow>",
                     "First line of the Premium/Cracked question, shown to players who have not"
-                            + " registered yet. The buttons below it are added by the plugin.",
+                            + " registered yet. The buttons below it are added by the plugin."
+                            + " Kept as a child of prompt.account-type: HOCON cannot store a value"
+                            + " and children on the same key.",
                     ConfigurateHelper::getString);
 
     public static final ConfigurationKey<String> PROMPT_ACCOUNT_TYPE_PREMIUM =
