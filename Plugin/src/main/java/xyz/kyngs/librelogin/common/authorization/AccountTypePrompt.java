@@ -25,6 +25,7 @@ import xyz.kyngs.librelogin.common.command.InvalidCommandArgument;
 import xyz.kyngs.librelogin.common.command.commands.staff.LibreLoginCommand;
 import xyz.kyngs.librelogin.common.database.AuthenticDatabaseProvider;
 import xyz.kyngs.librelogin.lib.adventure.audience.Audience;
+import xyz.kyngs.librelogin.lib.adventure.text.Component;
 import xyz.kyngs.librelogin.lib.adventure.text.TextComponent;
 import xyz.kyngs.librelogin.lib.adventure.title.Title;
 
@@ -297,10 +298,9 @@ public class AccountTypePrompt<P, S> {
             if (!hasChosenCracked(uuid)) storeCracked(uuid);
             awaiting.remove(uuid);
             if (plugin.getPlayerForUUID(uuid) != player) return;
-            if (defaulted
-                    && audience != null
-                    && !plugin.getMessages().isEmpty("prompt.account-type.defaulted")) {
-                audience.sendMessage(message("prompt.account-type.defaulted"));
+            if (defaulted && audience != null) {
+                var defaultedMessage = readMessage("prompt.account-type.defaulted");
+                if (defaultedMessage != null) audience.sendMessage(defaultedMessage);
             }
             authorization.showLoginOrRegister(user, player, audience);
         } finally {
@@ -344,29 +344,71 @@ public class AccountTypePrompt<P, S> {
         if (audience == null) return;
         boolean dialogShown = false;
         if (!reminder) {
-            var dialogs = plugin.getAuthDialogs();
-            dialogShown = dialogs != null && dialogs.showAccountType(player, null);
+            try {
+                var dialogs = plugin.getAuthDialogs();
+                dialogShown = dialogs != null && dialogs.showAccountType(player, null);
+            } catch (RuntimeException e) {
+                plugin.getLogger()
+                        .warn("Could not show the Premium/Cracked dialog: " + e.getMessage());
+            }
         }
-        var introKey = reminder ? "prompt.account-type.reminder" : "prompt.account-type";
-        if (plugin.getMessages().isEmpty(introKey)) introKey = "prompt.account-type";
-        var messages = plugin.getMessages();
-        audience.sendMessage(
-                AccountTypeMessages.chatPrompt(
-                        messages.getMessage(introKey),
-                        messages.getMessage("prompt.account-type.premium"),
-                        messages.getMessage("prompt.account-type.premium-hover"),
-                        messages.getMessage("prompt.account-type.cracked"),
-                        messages.getMessage("prompt.account-type.cracked-hover")));
+        try {
+            var introKey = reminder ? "prompt.account-type.reminder" : "prompt.account-type.text";
+            if (unavailable(introKey)) introKey = "prompt.account-type.text";
+            audience.sendMessage(
+                    AccountTypeMessages.chatPrompt(
+                            readMessage(introKey, "Are you a Premium or Cracked player?"),
+                            readMessage("prompt.account-type.premium", "[Premium]"),
+                            readMessage(
+                                    "prompt.account-type.premium-hover", "Paid Minecraft account"),
+                            readMessage("prompt.account-type.cracked", "[Cracked]"),
+                            readMessage(
+                                    "prompt.account-type.cracked-hover",
+                                    "Offline account, register a password")));
+        } catch (RuntimeException e) {
+            plugin.getLogger()
+                    .warn("Could not send the Premium/Cracked chat prompt: " + e.getMessage());
+        }
         if (dialogShown || !plugin.getConfiguration().get(USE_TITLES)) return;
-        var refresh = plugin.getConfiguration().get(MILLISECONDS_TO_REFRESH_NOTIFICATION);
-        audience.showTitle(
-                Title.title(
-                        message("title.account-type"),
-                        message("subtitle.account-type"),
-                        Title.Times.times(
-                                Duration.ofMillis(0),
-                                Duration.ofMillis(refresh > 0 ? (long) (refresh * 1.1) : 10000),
-                                Duration.ofMillis(0))));
+        try {
+            var refresh = plugin.getConfiguration().get(MILLISECONDS_TO_REFRESH_NOTIFICATION);
+            var title = readMessage("title.account-type");
+            var subtitle = readMessage("subtitle.account-type");
+            if (title == null || subtitle == null) return;
+            audience.showTitle(
+                    Title.title(
+                            title,
+                            subtitle,
+                            Title.Times.times(
+                                    Duration.ofMillis(0),
+                                    Duration.ofMillis(refresh > 0 ? (long) (refresh * 1.1) : 10000),
+                                    Duration.ofMillis(0))));
+        } catch (RuntimeException e) {
+            plugin.getLogger().warn("Could not show the Premium/Cracked title: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Reads a message without letting a broken messages.conf abort the prompt. A missing or
+     * unreadable key is logged and replaced with {@code fallback} when one is given.
+     */
+    private TextComponent readMessage(String key, String fallback) {
+        var message = readMessage(key);
+        return message != null ? message : Component.text(fallback);
+    }
+
+    private TextComponent readMessage(String key) {
+        try {
+            if (plugin.getMessages().isEmpty(key)) return null;
+            return plugin.getMessages().getMessage(key);
+        } catch (RuntimeException e) {
+            plugin.getLogger().warn("Could not read message '" + key + "': " + e.getMessage());
+            return null;
+        }
+    }
+
+    private boolean unavailable(String key) {
+        return readMessage(key) == null;
     }
 
     private boolean hasChosenCracked(UUID uuid) {
