@@ -94,10 +94,24 @@ public abstract class AuthenticDatabaseProvider<C extends DatabaseConnector<?, ?
      * Purges accounts inactive for longer than the specified number of days.
      *
      * @param days the retention threshold in days
+     * @param crackedOnly true to delete only cracked accounts and unlinked Floodgate rows
+     * @param online players who must not be deleted, on this proxy and across Redis when connected
+     * @return the number of purged user accounts
+     */
+    public int purgeInactiveUsers(
+            int days, boolean crackedOnly, java.util.Collection<java.util.UUID> online) {
+        return 0;
+    }
+
+    /**
+     * Purges accounts inactive for longer than the specified number of days. Premium and cracked
+     * accounts are both eligible, and no online-player exclusion is applied.
+     *
+     * @param days the retention threshold in days
      * @return the number of purged user accounts
      */
     public int purgeInactiveUsers(int days) {
-        return 0;
+        return purgeInactiveUsers(days, false, java.util.Set.of());
     }
 
     /**

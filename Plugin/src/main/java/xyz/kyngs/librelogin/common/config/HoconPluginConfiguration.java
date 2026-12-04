@@ -22,6 +22,7 @@ import xyz.kyngs.librelogin.api.Logger;
 import xyz.kyngs.librelogin.api.configuration.CorruptedConfigurationException;
 import xyz.kyngs.librelogin.common.config.key.ConfigurationKey;
 import xyz.kyngs.librelogin.common.config.migrate.ConfigurationMigrator;
+import xyz.kyngs.librelogin.common.config.migrate.config.AddCrackedOnlyPurgeMigrator;
 import xyz.kyngs.librelogin.common.config.migrate.config.RemoveDefaultJdbcUrlMigrator;
 
 /**
@@ -87,7 +88,9 @@ public class HoconPluginConfiguration {
   https://github.com/samupro-dev/LibreLoginNext
 """,
                         logger,
-                        new ConfigurationMigrator[] {new RemoveDefaultJdbcUrlMigrator()});
+                        new ConfigurationMigrator[] {
+                            new RemoveDefaultJdbcUrlMigrator(), new AddCrackedOnlyPurgeMigrator()
+                        });
 
         var helperAdept = adept.getHelper();
 

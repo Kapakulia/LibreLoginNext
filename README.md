@@ -163,6 +163,7 @@ privacy {
   ip-storage-mode = "HASHED"          # HMAC-SHA256
   ip-hash-salt = "<long-random-secret>"
   auto-purge-inactive-days = 90
+  auto-purge-cracked-only = true
 }
 
 session-timeout = 43200               # 12-hour session (0 = disabled)
@@ -184,6 +185,7 @@ session-timeout = 43200               # 12-hour session (0 = disabled)
 | `minimum-password-length` | `6` | Minimum password length. |
 | `privacy.ip-storage-mode` | `PLAIN` | `PLAIN` or `HASHED` (HMAC-SHA256 with `privacy.ip-hash-salt`). |
 | `privacy.auto-purge-inactive-days` | `0` | Remove accounts inactive for N days (`0` = disabled). |
+| `privacy.auto-purge-cracked-only` | `true` | When purging, delete only cracked accounts. Premium autologin accounts are kept. Floodgate accounts are kept when they have a password, 2FA, or email; a Floodgate row with none of those is purged. Online players are never deleted. `false` purges premium and cracked alike. |
 | `totp.enabled` | `true` | Enable `/2fa`. |
 | `mail.enabled` | `false` | Enable e-mail password recovery (configure the `mail.*` SMTP settings). |
 | `redis.enabled` | `false` | Sync sessions and presence across proxies. |
