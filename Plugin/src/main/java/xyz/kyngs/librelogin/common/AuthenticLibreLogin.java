@@ -7,6 +7,7 @@
 package xyz.kyngs.librelogin.common;
 
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.ACCOUNT_TYPE_PROMPT_ENABLED;
+import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.AUTO_PURGE_CRACKED_ONLY;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.AUTO_PURGE_INACTIVE_DAYS;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.CHECK_FOR_UPDATES;
 import static xyz.kyngs.librelogin.common.config.ConfigurationKeys.DATABASE_TYPE;
@@ -587,15 +588,22 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
                 10000);
 
         var autoPurgeDays = configuration.get(AUTO_PURGE_INACTIVE_DAYS);
+        var purgeCrackedOnly = configuration.get(AUTO_PURGE_CRACKED_ONLY);
         if (autoPurgeDays > 0) {
             delay(
                     () -> {
                         if (databaseProvider instanceof AuthenticDatabaseProvider<?> authDb) {
-                            int purged = authDb.purgeInactiveUsers(autoPurgeDays);
+                            int purged =
+                                    authDb.purgeInactiveUsers(
+                                            autoPurgeDays, purgeCrackedOnly, onlineAccountIds());
                             if (purged > 0) {
                                 logger.info(
-                                        "Automatically purged {} inactive accounts older than {}"
-                                                + " days (GDPR retention policy).",
+                                        purgeCrackedOnly
+                                                ? "Automatically purged {} inactive cracked"
+                                                      + " accounts older than {} days (premium and"
+                                                      + " linked Bedrock accounts were kept)."
+                                                : "Automatically purged {} inactive accounts older"
+                                                        + " than {} days (GDPR retention policy).",
                                         purged,
                                         autoPurgeDays);
                             }
@@ -1415,6 +1423,40 @@ public abstract class AuthenticLibreLogin<P, S> implements LibreLoginPlugin<P, S
                 logger.error("Failed to save last server for player " + uuid + " on shutdown", e);
             }
         }
+    }
+
+    /**
+     * Account UUIDs that must survive the inactive purge: everyone connected here, plus everyone
+     * Redis still marks present on another proxy.
+     *
+     * @return the protected UUIDs; never null
+     */
+    public Set<UUID> onlineAccountIds() {
+        var ids = new HashSet<UUID>();
+        ids.addAll(localOnlinePlayers);
+        if (platformHandle != null) {
+            try {
+                for (var player : platformHandle.getOnlinePlayers()) {
+                    var uuid = platformHandle.getUUIDForPlayer(player);
+                    if (uuid != null) ids.add(uuid);
+                }
+            } catch (RuntimeException e) {
+                logger.warn(
+                        "Could not list online players for the inactive purge: {}", e.getMessage());
+            }
+        }
+        var redis = redisService;
+        if (redis != null && redis.isConnected() && redis.getPresenceProvider() != null) {
+            var remote = redis.getPresenceProvider().liveProfiles();
+            if (remote != null) {
+                ids.addAll(remote.keySet());
+            } else {
+                logger.warn(
+                        "Redis presence could not be read; the inactive purge only protects players"
+                                + " on this proxy.");
+            }
+        }
+        return ids;
     }
 
     /**

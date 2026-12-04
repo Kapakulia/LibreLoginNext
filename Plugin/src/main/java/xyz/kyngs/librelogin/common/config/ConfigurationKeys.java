@@ -353,6 +353,18 @@ public final class ConfigurationKeys {
                     """,
                     ConfigurateHelper::getInt);
 
+    public static final ConfigurationKey<Boolean> AUTO_PURGE_CRACKED_ONLY =
+            new ConfigurationKey<>(
+                    "privacy.auto-purge-cracked-only",
+                    true,
+                    """
+                    When true, privacy.auto-purge-inactive-days deletes only cracked accounts (premium_uuid IS NULL). Premium autologin accounts are never removed.
+                    Floodgate/Bedrock accounts use a UUID whose first 64 bits are zero (00000000-0000-0000-...). Those are kept when they have a password, a 2FA secret, or an email. A Floodgate account with none of those has no other link and is purged with the cracked accounts. The UUID is derived from the Xbox id, so the next join creates a fresh row.
+                    Players online on this proxy, or on any proxy when Redis is connected, are never deleted.
+                    When false, inactive premium and cracked accounts are both removed. Online players are still kept.
+                    """,
+                    ConfigurateHelper::getBoolean);
+
     public static final ConfigurationKey<?> DATABASE =
             ConfigurationKey.getComment(
                     "database",

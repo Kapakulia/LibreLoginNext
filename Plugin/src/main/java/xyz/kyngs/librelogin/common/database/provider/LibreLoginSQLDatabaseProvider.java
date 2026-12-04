@@ -27,6 +27,7 @@ import xyz.kyngs.librelogin.common.AuthenticLibreLogin;
 import xyz.kyngs.librelogin.common.crypto.LegacyHashNormalizer;
 import xyz.kyngs.librelogin.common.database.AuthenticDatabaseProvider;
 import xyz.kyngs.librelogin.common.database.AuthenticUser;
+import xyz.kyngs.librelogin.common.database.InactivePurge;
 
 /**
  * Abstract SQL-based implementation of {@link AuthenticDatabaseProvider} managing user data
@@ -612,15 +613,27 @@ public abstract class LibreLoginSQLDatabaseProvider
     }
 
     @Override
-    public int purgeInactiveUsers(int days) {
+    public int purgeInactiveUsers(int days, boolean crackedOnly, Collection<UUID> online) {
         if (days <= 0) return 0;
         plugin.reportMainThread();
         var cutoff = java.sql.Timestamp.valueOf(java.time.LocalDateTime.now().minusDays(days));
-        int affected = deleteInBatches("last_seen < ?", cutoff);
+        var protectedIds = InactivePurge.onlineParameters(online);
+        var parameters = new ArrayList<Object>(1 + protectedIds.size());
+        parameters.add(cutoff);
+        parameters.addAll(protectedIds);
+        int affected =
+                deleteInBatches(
+                        InactivePurge.where(crackedOnly, protectedIds.size()),
+                        parameters.toArray());
         userByUuidCache.invalidateAll();
         userByNameCache.invalidateAll();
         userByPremiumUuidCache.invalidateAll();
         return affected;
+    }
+
+    @Override
+    public int purgeInactiveUsers(int days) {
+        return purgeInactiveUsers(days, false, java.util.Set.of());
     }
 
     @Override
